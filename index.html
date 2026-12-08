@@ -1,0 +1,1303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Budget 27" />
+<meta name="theme-color" content="#0b0b0d" />
+<title>Budget 2027</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230b0b0d'/><text x='90' y='104' font-size='84' text-anchor='middle' font-family='-apple-system,system-ui' fill='%2330d158'>$</text><text x='90' y='150' font-size='34' font-weight='700' text-anchor='middle' font-family='-apple-system,system-ui' fill='%239b9ba3'>27</text></svg>" />
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"
+        onerror="window.__msalLoadFailed=true"></script>
+<style>
+  :root {
+    --bg: #0b0b0d;
+    --bg-elev: #16171b;
+    --bg-elev-2: #1f2027;
+    --text: #f4f4f6;
+    --text-dim: #9b9ba3;
+    --text-faint: #5a5a62;
+    --accent: #30d158;
+    --accent-dim: #1f6e3a;
+    --warn: #ff9f0a;
+    --bad: #ff453a;
+    --info: #5ac8fa;
+    --border: #26272d;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+  }
+  body {
+    padding-top: var(--safe-top);
+    padding-bottom: calc(var(--safe-bottom) + 92px);
+    min-height: 100vh;
+  }
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+  button { cursor: pointer; border: none; background: none; }
+
+  .sync-banner {
+    margin: 12px 20px 0;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, rgba(90,200,250,0.12), rgba(48,209,88,0.10));
+    border: 1px solid rgba(90,200,250,0.35);
+    border-radius: 14px;
+    display: none;
+    align-items: center; justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .sync-banner.show { display: flex; }
+  .sync-banner-text { flex: 1; line-height: 1.35; }
+  .sync-banner-btn {
+    background: var(--info);
+    color: #06212e;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  header { padding: 16px 20px 8px; }
+  .greet { color: var(--text-dim); font-size: 14px; margin: 0 0 4px; }
+  .month-name { font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.5px; }
+
+  .summary-card {
+    margin: 16px 20px 0;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 20px;
+  }
+  .summary-row { display: flex; justify-content: space-between; align-items: baseline; }
+  .summary-label { color: var(--text-dim); font-size: 13px; }
+  .summary-amount {
+    font-size: 36px; font-weight: 700; letter-spacing: -1px;
+    margin: 4px 0 8px;
+  }
+  .summary-budget { color: var(--text-dim); font-size: 13px; }
+  .progress-track {
+    margin-top: 14px;
+    height: 6px; background: var(--bg-elev-2); border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent); border-radius: 3px;
+    transition: width .3s ease;
+  }
+  .progress-fill.warn { background: var(--warn); }
+  .progress-fill.bad { background: var(--bad); }
+
+  .sync-status {
+    margin: 10px 20px 0;
+    color: var(--text-faint);
+    font-size: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .sync-status .dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-faint);
+  }
+  .sync-status.ok .dot { background: var(--accent); }
+  .sync-status.busy .dot { background: var(--info); animation: pulse 1.2s ease-in-out infinite; }
+  .sync-status.err .dot { background: var(--bad); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .section-title {
+    margin: 28px 20px 10px;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .section-title button {
+    color: var(--accent);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 0;
+  }
+
+  .cat-list {
+    margin: 0 20px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .cat-row { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .cat-row:last-child { border-bottom: none; }
+  .cat-line {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .cat-name { font-size: 15px; }
+  .cat-amounts { font-size: 13px; color: var(--text-dim); }
+  .cat-amounts .spent { color: var(--text); font-weight: 500; }
+  .cat-bar {
+    height: 4px; background: var(--bg-elev-2); border-radius: 2px; overflow: hidden;
+  }
+  .cat-bar-fill {
+    height: 100%; background: var(--accent); border-radius: 2px;
+    transition: width .3s ease;
+  }
+  .cat-bar-fill.warn { background: var(--warn); }
+  .cat-bar-fill.bad { background: var(--bad); }
+
+  .tx-list {
+    margin: 0 20px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .tx-empty {
+    padding: 28px 20px; text-align: center; color: var(--text-faint); font-size: 14px;
+  }
+  .tx-row {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+  }
+  .tx-row:last-child { border-bottom: none; }
+  .tx-row:active { background: var(--bg-elev-2); }
+  .tx-left { min-width: 0; flex: 1; }
+  .tx-cat {
+    font-size: 15px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tx-meta {
+    font-size: 12px; color: var(--text-dim); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tx-amount {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .tx-pending-dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--warn); margin-right: 6px; vertical-align: middle;
+  }
+
+  .bottom-bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 12px 20px calc(12px + var(--safe-bottom));
+    background: linear-gradient(to top, var(--bg) 70%, rgba(11,11,13,0));
+    display: flex; gap: 10px;
+    z-index: 50;
+  }
+  .add-btn {
+    flex: 1;
+    background: var(--accent);
+    color: #06180e;
+    font-weight: 700;
+    font-size: 17px;
+    padding: 16px;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(48,209,88,0.35);
+  }
+  .add-btn:active { transform: scale(0.98); }
+  .icon-btn {
+    width: 52px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    color: var(--text);
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:active { background: var(--bg-elev-2); }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: none; z-index: 100;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+  .modal-backdrop.open { display: block; }
+  .modal {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--bg-elev);
+    border-radius: 24px 24px 0 0;
+    padding: 8px 20px calc(20px + var(--safe-bottom));
+    transform: translateY(100%);
+    transition: transform .3s cubic-bezier(.32,.72,0,1);
+    z-index: 101;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  .modal.open { transform: translateY(0); }
+  .modal-handle {
+    width: 36px; height: 4px; background: var(--text-faint);
+    border-radius: 2px; margin: 8px auto 14px; opacity: 0.6;
+  }
+  .modal-title {
+    font-size: 18px; font-weight: 700;
+    margin: 0 0 16px;
+    text-align: center;
+  }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: var(--bg-elev-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 14px;
+    color: var(--text);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+  .field-amount input {
+    font-size: 28px;
+    font-weight: 700;
+    text-align: center;
+    padding: 18px 14px;
+    letter-spacing: -0.5px;
+  }
+  .field select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%239b9ba3' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  .field textarea { resize: none; min-height: 60px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-primary {
+    flex: 1;
+    background: var(--accent);
+    color: #06180e;
+    font-weight: 700;
+    padding: 15px;
+    border-radius: 14px;
+    font-size: 16px;
+  }
+  .btn-primary:disabled { opacity: 0.4; }
+  .btn-secondary {
+    flex: 1;
+    background: var(--bg-elev-2);
+    color: var(--text);
+    padding: 15px;
+    border-radius: 14px;
+    font-size: 16px;
+  }
+  .btn-danger {
+    background: transparent;
+    color: var(--bad);
+    padding: 15px;
+    border-radius: 14px;
+    font-size: 16px;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .settings-row {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row .label { font-size: 15px; }
+  .settings-row .value { color: var(--text-dim); font-size: 13px; max-width: 60%; text-align: right; word-break: break-word; }
+  .settings-card {
+    margin: 0 20px 14px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .settings-section-label {
+    margin: 0 32px 6px;
+    color: var(--text-dim);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .settings-action { width: 100%; text-align: left; }
+  .settings-action:active { background: var(--bg-elev-2); }
+
+  .toast {
+    position: fixed; left: 50%; top: calc(var(--safe-top) + 20px);
+    transform: translate(-50%, calc(-100% - var(--safe-top) - 40px));
+    background: var(--bg-elev-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    z-index: 200;
+    transition: transform .25s ease;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    max-width: 80vw;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+  .footer-note {
+    text-align: center; color: var(--text-faint); font-size: 12px;
+    margin: 24px 20px 8px;
+  }
+
+  /* ---- 2027 additions ---- */
+  .month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .month-nav button {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--bg-elev); border: 1px solid var(--border);
+    font-size: 18px; color: var(--text-dim);
+  }
+  .month-nav button:disabled { opacity: 0.3; }
+  .month-center { flex: 1; text-align: center; }
+  .status-pill {
+    display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase;
+    background: var(--bg-elev-2); color: var(--text-dim);
+  }
+  .status-pill.current { background: rgba(48,209,88,.15); color: var(--accent); }
+  .status-pill.future { background: rgba(90,200,250,.13); color: var(--info); }
+  .kpi-row { display: flex; gap: 10px; margin-top: 14px; }
+  .kpi { flex: 1; background: var(--bg-elev-2); border-radius: 12px; padding: 10px 12px; }
+  .kpi .k { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .4px; }
+  .kpi .v { font-size: 17px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .neg { color: var(--bad) !important; }
+  .cat-sub { font-size: 12px; color: var(--text-faint); margin-top: 6px; }
+  .cat-remaining { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fund-target { font-size: 12px; color: var(--text-dim); }
+  .seg {
+    display: flex; margin: 18px 20px 0; background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 12px; padding: 3px;
+  }
+  .seg button { flex: 1; padding: 8px 0; border-radius: 9px; font-size: 14px; color: var(--text-dim); font-weight: 500; }
+  .seg button.on { background: var(--bg-elev-2); color: var(--text); }
+  .view { display: none; }
+  .view.on { display: block; }
+  .pending-note { color: var(--warn); }
+  .refund-toggle { display: flex; gap: 8px; margin: -4px 0 14px; justify-content: center; }
+  .refund-toggle button { padding: 6px 14px; border-radius: 999px; background: var(--bg-elev-2); color: var(--text-dim); font-size: 13px; }
+  .refund-toggle button.on { background: var(--accent-dim); color: var(--text); }
+  .check-list { font-size: 13px; line-height: 1.6; color: var(--text-dim); padding: 4px 16px 12px; }
+  .check-list b { color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="sync-banner" id="syncBanner">
+  <div class="sync-banner-text">Sign in with Microsoft to connect to your 2027 budget workbook.</div>
+  <button class="sync-banner-btn" id="signInBannerBtn">Sign in</button>
+</div>
+
+<header>
+  <p class="greet">Hi Nick</p>
+  <div class="month-nav">
+    <button id="prevMonth" aria-label="Previous month">‹</button>
+    <div class="month-center">
+      <h1 class="month-name" id="monthName">January 2027</h1>
+      <span class="status-pill" id="statusPill">—</span>
+    </div>
+    <button id="nextMonth" aria-label="Next month">›</button>
+  </div>
+</header>
+
+<div class="summary-card">
+  <div class="summary-row">
+    <span class="summary-label">Left to spend</span>
+    <span class="summary-budget" id="sumOf">of $0 available</span>
+  </div>
+  <div class="summary-amount" id="sumLeft">$0.00</div>
+  <div class="progress-track"><div class="progress-fill" id="sumBar" style="width:0%"></div></div>
+  <div class="kpi-row">
+    <div class="kpi"><div class="k">Spent</div><div class="v" id="kSpent">$0</div></div>
+    <div class="kpi"><div class="k">Safe / day</div><div class="v" id="kSafe">$0</div></div>
+    <div class="kpi"><div class="k">Days left</div><div class="v" id="kDays">0</div></div>
+  </div>
+</div>
+
+<div class="sync-status" id="syncStatusBar"><span class="dot"></span><span id="syncStatusText">Not signed in</span></div>
+
+<div class="seg" id="seg">
+  <button data-v="spend" class="on">Spending</button>
+  <button data-v="funds">Funds</button>
+  <button data-v="tx">Transactions</button>
+</div>
+
+<div class="view on" id="view-spend">
+  <div class="section-title"><span>Spending envelopes</span></div>
+  <div class="cat-list" id="spendList"></div>
+</div>
+
+<div class="view" id="view-funds">
+  <div class="section-title"><span>Planned funds</span></div>
+  <div class="cat-list" id="plannedList"></div>
+  <div class="section-title"><span>Savings funds</span></div>
+  <div class="cat-list" id="savingsList"></div>
+</div>
+
+<div class="view" id="view-tx">
+  <div class="section-title"><span id="txTitle">This month</span><button id="exportBtn">Export CSV</button></div>
+  <div class="tx-list" id="txList"></div>
+</div>
+
+<div class="footer-note" id="footNote">Numbers come from the Annual Plan tab in your workbook.</div>
+
+<div class="bottom-bar">
+  <button class="add-btn" id="openAdd">＋ Add expense</button>
+  <button class="icon-btn" id="openSettings" aria-label="Settings">⚙︎</button>
+</div>
+
+<!-- Add / edit -->
+<div class="modal-backdrop" id="addBackdrop"></div>
+<div class="modal" id="addModal" role="dialog" aria-label="Add expense">
+  <div class="modal-handle"></div>
+  <h2 class="modal-title" id="addTitle">New expense</h2>
+  <div class="field field-amount">
+    <input type="text" inputmode="decimal" id="amount" placeholder="$0.00" autocomplete="off" />
+  </div>
+  <div class="refund-toggle">
+    <button id="tglExpense" class="on">Expense</button>
+    <button id="tglRefund">Refund</button>
+  </div>
+  <div class="field"><label for="category">Category</label><select id="category"></select></div>
+  <div class="field"><label for="subcategory">Subcategory</label><select id="subcategory"></select></div>
+  <div class="field"><label for="date">Date</label><input type="date" id="date" min="2027-01-01" max="2027-12-31" /></div>
+  <div class="field"><label for="notes">Notes (optional)</label><textarea id="notes" placeholder="e.g. Weekly shop"></textarea></div>
+  <div class="modal-actions">
+    <button class="btn-secondary" id="cancelAdd">Cancel</button>
+    <button class="btn-primary" id="saveAdd">Save</button>
+  </div>
+  <button class="btn-danger" id="deleteAdd" style="display:none">Delete from phone &amp; Excel</button>
+</div>
+
+<!-- Settings -->
+<div class="modal-backdrop" id="settingsBackdrop"></div>
+<div class="modal" id="settingsModal" role="dialog" aria-label="Settings">
+  <div class="modal-handle"></div>
+  <h2 class="modal-title">Settings</h2>
+
+  <div class="settings-section-label">Sync</div>
+  <div class="settings-card">
+    <div class="settings-row"><span class="label">Account</span><span class="value" id="accountStatus">Not signed in</span></div>
+    <div class="settings-row"><span class="label">Last sync</span><span class="value" id="lastSyncText">Never</span></div>
+    <div class="settings-row"><span class="label">Waiting to sync</span><span class="value" id="pendingCount">0</span></div>
+    <button class="settings-row settings-action" id="syncNowBtn"><span class="label">Sync now</span><span class="value">→</span></button>
+    <button class="settings-row settings-action" id="signInSettingsBtn"><span class="label">Sign in with Microsoft</span><span class="value">→</span></button>
+    <button class="settings-row settings-action" id="signOutBtn" style="display:none"><span class="label">Sign out</span><span class="value">→</span></button>
+  </div>
+
+  <div class="settings-section-label">Workbook</div>
+  <div class="settings-card">
+    <div class="settings-row"><span class="label">OneDrive file</span><span class="value" id="filePathDisplay"></span></div>
+    <button class="settings-row settings-action" id="changeFilePathBtn"><span class="label">Change file path</span><span class="value">→</span></button>
+    <button class="settings-row settings-action" id="checkBtn"><span class="label">What the app read</span><span class="value">→</span></button>
+    <div class="check-list" id="checkList" style="display:none"></div>
+  </div>
+
+  <div class="settings-section-label">Data</div>
+  <div class="settings-card">
+    <button class="settings-row settings-action" id="exportBtn2"><span class="label">Export unsynced as CSV</span><span class="value">→</span></button>
+    <div class="settings-row"><span class="label">Transactions on phone</span><span class="value" id="statTotal">0</span></div>
+    <button class="settings-row settings-action" id="clearAllBtn"><span class="label" style="color:var(--bad)">Clear phone data (Excel untouched)</span><span class="value">→</span></button>
+  </div>
+
+  <div class="modal-actions"><button class="btn-secondary" id="closeSettings" style="flex:1">Close</button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+// ============================================================================
+//  CONFIG
+//  Same Microsoft app registration as the 2026 app. The redirect URI is the
+//  page's own address, so it must be added to that app registration once.
+// ============================================================================
+const MSAL_CLIENT_ID = "dca63528-d7c1-439a-b0b5-642fb052430a";
+const MSAL_AUTHORITY = "https://login.microsoftonline.com/consumers";
+const REDIRECT_URI   = location.origin + location.pathname.replace(/index\.html$/, "");
+const GRAPH_SCOPES   = ["Files.ReadWrite"];
+const GRAPH_BASE     = "https://graph.microsoft.com/v1.0";
+
+const DEFAULT_FILE_PATH = "/Personal_Budget_2027.xlsx";
+const TX_TABLE   = "Table1";                       // Transactions!B4:G… (Date, Category, Subcategory, Amount, Notes, Month)
+const PLAN_SHEET = "Annual Plan";
+const PLAN_RANGE = "B4:O320";                      // generous; blank rows are ignored
+const CAT_SHEET  = "Categories";
+const CAT_RANGE  = "B4:H40";                       // header row + category rows (stops at "Total Monthly")
+const YEAR = 2027;
+
+const BLOCKS = { 1: "alloc", 2: "bonus", 3: "spent", 4: "planned", 5: "carry", 6: "avail", 7: "end" };
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const STORAGE_KEY = "budget2027.v1";
+
+// ============================================================================
+//  State
+// ============================================================================
+let state = {
+  entries: [],          // {id,date,category,subcategory,amount,notes,row,synced,dirty,pendingDelete,orig}
+  filePath: DEFAULT_FILE_PATH,
+  lastSyncAt: 0,
+  plan: null,           // {months:[iso], status:[str], order:[cat], types:{cat:type}, data:{block:{cat:[12]}}}
+  cats: [],             // [{name,type,alloc,target}]
+  subs: {},             // {cat:[sub]}
+  tableInfo: null,      // {sheet, headerRow, lastRow, used, free}
+  lastCategory: null,
+};
+let selMonth = defaultMonth();
+let editingId = null;
+let isRefund = false;
+let msalApp = null, activeAccount = null, syncing = false;
+let sessionId = null;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) Object.assign(state, JSON.parse(raw));
+  } catch (e) { console.warn("load failed", e); }
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.warn("save failed", e); }
+}
+
+// ============================================================================
+//  Helpers
+// ============================================================================
+function defaultMonth() {
+  const d = new Date();
+  if (d.getFullYear() < YEAR) return 0;
+  if (d.getFullYear() > YEAR) return 11;
+  return d.getMonth();
+}
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function defaultDate() {
+  const t = todayISO();
+  if (t.startsWith(String(YEAR))) return t;
+  return `${YEAR}-${String(selMonth + 1).padStart(2, "0")}-01`;
+}
+function monthOf(iso) { return Number(iso.slice(5, 7)) - 1; }
+function inYear(iso) { return typeof iso === "string" && iso.startsWith(String(YEAR)); }
+function fmt(n, cents) {
+  const v = Number(n) || 0;
+  const s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  return (v < -0.004 ? "-$" : "$") + s;
+}
+function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function keyOf(e) { return [e.date, e.category, e.subcategory || "", round2(e.amount).toFixed(2), (e.notes || "").trim()].join("|"); }
+function isoToSerial(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000);
+}
+function serialToISO(n) {
+  const d = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000);
+  return d.toISOString().slice(0, 10);
+}
+function parseExcelDate(v) {
+  if (typeof v === "number" && v > 0) return serialToISO(v);
+  if (typeof v === "string" && v.trim()) {
+    const s = v.trim();
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+    if (m) { const y = m[3].length === 2 ? "20" + m[3] : m[3]; return `${y}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`; }
+  }
+  return null;
+}
+function str(v) { return v == null ? "" : String(v).trim(); }
+function num(v) { const n = Number(v); return isFinite(n) ? n : 0; }
+function typeOf(cat) {
+  if (state.plan && state.plan.types[cat]) return state.plan.types[cat];
+  const c = state.cats.find(x => x.name === cat);
+  return c ? c.type : "Spending";
+}
+function isSpending(type) { return !/fund/i.test(type || ""); }
+
+// ============================================================================
+//  Microsoft sign-in
+// ============================================================================
+async function initMsal() {
+  for (let i = 0; i < 30; i++) {
+    if (typeof msal !== "undefined" || window.__msalLoadFailed) break;
+    await new Promise(r => setTimeout(r, 200));
+  }
+  if (typeof msal === "undefined") { setSyncStatus("err", "Couldn't load Microsoft sign-in. Check connection and reload."); return; }
+  msalApp = new msal.PublicClientApplication({
+    auth: { clientId: MSAL_CLIENT_ID, authority: MSAL_AUTHORITY, redirectUri: REDIRECT_URI },
+    cache: { cacheLocation: "localStorage", storeAuthStateInCookie: false },
+  });
+  try {
+    const resp = await msalApp.handleRedirectPromise();
+    if (resp && resp.account) msalApp.setActiveAccount(resp.account);
+  } catch (e) {
+    console.error(e);
+    setSyncStatus("err", "Sign-in failed: " + String(e.message || e).slice(0, 120));
+  }
+  const accts = msalApp.getAllAccounts();
+  if (accts.length && !msalApp.getActiveAccount()) msalApp.setActiveAccount(accts[0]);
+  activeAccount = msalApp.getActiveAccount();
+  updateAuthUI();
+}
+async function signIn() {
+  for (let i = 0; i < 30 && !msalApp; i++) await new Promise(r => setTimeout(r, 200));
+  if (!msalApp) { toast("Sign-in unavailable. Reload the page."); return; }
+  try { await msalApp.loginRedirect({ scopes: GRAPH_SCOPES }); } catch (e) { console.error(e); toast("Sign in failed"); }
+}
+async function signOut() {
+  if (msalApp && activeAccount) { try { await msalApp.logoutRedirect({ account: activeAccount }); } catch (e) { console.error(e); } }
+}
+async function getToken() {
+  if (!msalApp || !activeAccount) throw new Error("Not signed in");
+  try {
+    return (await msalApp.acquireTokenSilent({ scopes: GRAPH_SCOPES, account: activeAccount })).accessToken;
+  } catch (e) {
+    if (e instanceof msal.InteractionRequiredAuthError) {
+      await msalApp.acquireTokenRedirect({ scopes: GRAPH_SCOPES });
+      throw new Error("Re-sign-in required");
+    }
+    throw e;
+  }
+}
+
+// ============================================================================
+//  Microsoft Graph (Excel workbook API)
+// ============================================================================
+async function graph(method, path, body) {
+  const token = await getToken();
+  const headers = { "Authorization": "Bearer " + token, "Content-Type": "application/json" };
+  if (sessionId) headers["workbook-session-id"] = sessionId;
+  const r = await fetch(path.startsWith("http") ? path : GRAPH_BASE + path, {
+    method, headers, body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!r.ok) {
+    let t = ""; try { t = await r.text(); } catch (_) {}
+    if (r.status === 404) throw new Error(`Workbook not found at "${state.filePath}" in OneDrive. Check Settings → Change file path.`);
+    throw new Error(`Excel ${method} ${r.status}: ${t.slice(0, 200)}`);
+  }
+  return r.status === 204 ? null : r.json().catch(() => null);
+}
+function wb(suffix) {
+  let p = state.filePath || DEFAULT_FILE_PATH;
+  if (!p.startsWith("/")) p = "/" + p;
+  return `/me/drive/root:${encodeURI(p)}:/workbook${suffix}`;
+}
+function sheetRange(sheet, address) {
+  return wb(`/worksheets('${encodeURIComponent(sheet.replace(/'/g, "''"))}')/range(address='${address}')`);
+}
+async function readValues(sheet, address) {
+  const r = await graph("GET", sheetRange(sheet, address) + "?$select=values");
+  return (r && r.values) || [];
+}
+async function writeRow(sheet, row, values) {
+  await graph("PATCH", sheetRange(sheet, `B${row}:F${row}`), { values: [values] });
+}
+async function clearRow(sheet, row) {
+  await graph("POST", sheetRange(sheet, `B${row}:F${row}`) + "/clear", { applyTo: "Contents" });
+}
+async function openSession() {
+  try {
+    const r = await graph("POST", wb("/createSession"), { persistChanges: true });
+    sessionId = r && r.id ? r.id : null;
+  } catch (e) {
+    if (/not found/i.test(e.message)) throw e;
+    console.warn("session not available, continuing without", e);
+    sessionId = null;
+  }
+}
+async function closeSession() {
+  if (!sessionId) return;
+  try { await graph("POST", wb("/closeSession")); } catch (_) {}
+  sessionId = null;
+}
+
+// ----------------------------------------------------------------------------
+//  Read the Transactions table (Table1). The table is pre-sized with blank
+//  rows, so blank rows are free slots and new expenses go in the first blank
+//  row after the last used one.
+// ----------------------------------------------------------------------------
+async function readTransactions() {
+  const t = await graph("GET", wb(`/tables('${TX_TABLE}')/range?$select=address`));
+  const m = /^(.*)!\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$/.exec(t.address);
+  if (!m) throw new Error("Couldn't read the Transactions table address: " + t.address);
+  const sheet = m[1].replace(/^'|'$/g, "").replace(/''/g, "'");
+  const headerRow = Number(m[3]), lastRow = Number(m[5]);
+  if (m[2] !== "B") throw new Error("Transactions table no longer starts in column B. The app expects Date in column B.");
+  const grid = await readValues(sheet, `B${headerRow}:F${lastRow}`);
+  const hdr = (grid[0] || []).map(h => str(h).toLowerCase());
+  const want = ["date", "category", "subcategory", "amount", "notes"];
+  if (want.some((w, i) => hdr[i] !== w)) throw new Error("Transactions columns changed. Expected Date, Category, Subcategory, Amount, Notes in B:F.");
+  const rows = [];
+  let lastUsed = headerRow;
+  const blank = [];
+  for (let i = 1; i < grid.length; i++) {
+    const [d, c, s, a, n] = grid[i];
+    const row = headerRow + i;
+    const empty = str(d) === "" && str(c) === "" && str(a) === "" && str(s) === "" && str(n) === "";
+    if (empty) { blank.push(row); continue; }
+    lastUsed = row;
+    const date = parseExcelDate(d);
+    if (!date || !str(c)) continue;          // half-filled row typed in Excel; leave it alone
+    rows.push({ row, date, category: str(c), subcategory: str(s), amount: round2(num(a)), notes: str(n) });
+  }
+  const free = blank.filter(r => r > lastUsed).concat(blank.filter(r => r < lastUsed));
+  state.tableInfo = { sheet, headerRow, lastRow, used: rows.length, free: free.length };
+  return { sheet, rows, free };
+}
+
+// ----------------------------------------------------------------------------
+//  Read the Annual Plan engine: Allocation, Bonus, Spent, Planned, Carry-in,
+//  Available, End balance, 12 months each. Blocks are found by their
+//  "1." … "7." labels in column B, so moving them doesn't break the app.
+// ----------------------------------------------------------------------------
+async function readPlan() {
+  const g = await readValues(PLAN_SHEET, PLAN_RANGE);
+  const plan = { months: [], status: [], order: [], types: {}, data: {} };
+  let block = null;
+  for (const r of g) {
+    const label = str(r[0]);
+    if (label === "Month" && !plan.months.length) { plan.months = r.slice(2, 14).map(v => parseExcelDate(v)); continue; }
+    if (label === "Status" && !plan.status.length) { plan.status = r.slice(2, 14).map(str); continue; }
+    const bm = /^(\d)\.\s/.exec(label);
+    if (bm) { block = BLOCKS[bm[1]] || null; if (block) plan.data[block] = {}; continue; }
+    if (!block) continue;
+    if (/^total/i.test(label)) { block = null; continue; }   // block ends at its Total row
+    if (label === "") continue;
+    plan.data[block][label] = r.slice(2, 14).map(num);
+    if (block === "alloc") { plan.order.push(label); plan.types[label] = str(r[1]); }
+  }
+  const missing = Object.values(BLOCKS).filter(b => !plan.data[b]);
+  if (missing.length) throw new Error("Annual Plan blocks not found: " + missing.join(", "));
+  if (plan.months.length !== 12) throw new Error("Annual Plan month row not found");
+  state.plan = plan;
+}
+
+async function readCategories() {
+  const g = await readValues(CAT_SHEET, CAT_RANGE);
+  const cats = [];
+  for (let i = 1; i < g.length; i++) {
+    const name = str(g[i][0]);
+    if (!name) continue;
+    if (/^total/i.test(name)) break;
+    cats.push({ name, type: str(g[i][1]) || "Spending", alloc: num(g[i][2]), target: g[i][6] === "" ? null : num(g[i][6]) });
+  }
+  state.cats = cats;
+
+  // Subcategory lists: the row whose cells equal the category names.
+  const sg = await readValues(CAT_SHEET, "B30:W70");
+  const names = new Set(cats.map(c => c.name));
+  let hdrIdx = -1;
+  for (let i = 0; i < sg.length; i++) {
+    const hits = sg[i].filter(v => names.has(str(v))).length;
+    if (hits >= Math.min(3, names.size)) { hdrIdx = i; break; }
+  }
+  const subs = {};
+  if (hdrIdx >= 0) {
+    sg[hdrIdx].forEach((h, col) => {
+      const cat = str(h);
+      if (!names.has(cat)) return;
+      const list = [];
+      for (let i = hdrIdx + 1; i < sg.length; i++) {
+        const v = str(sg[i][col]);
+        if (v && !list.includes(v)) list.push(v);
+      }
+      subs[cat] = list;
+    });
+  }
+  state.subs = subs;
+}
+
+// ============================================================================
+//  Sync
+// ============================================================================
+async function sync(opts) {
+  opts = opts || {};
+  if (!activeAccount) { if (!opts.silent) toast("Sign in first"); return; }
+  if (syncing) return;
+  syncing = true;
+  setSyncStatus("busy", "Syncing…");
+  let pushed = 0, pulled = 0, removed = 0, edited = 0, deleted = 0;
+  try {
+    await openSession();
+    const { sheet, rows: remote, free } = await readTransactions();
+
+    // 1) Match what the phone knows to what's in Excel.
+    const unmatched = new Set(remote.map((_, i) => i));
+    const byRow = new Map(remote.map((r, i) => [r.row, i]));
+    const takeByKey = (key) => {
+      for (const i of unmatched) if (keyOf(remote[i]) === key) { unmatched.delete(i); return remote[i]; }
+      return null;
+    };
+    const keep = [];
+    for (const e of state.entries) {
+      if (e.synced) {
+        let hit = null;
+        const i = byRow.get(e.row);
+        if (i != null && unmatched.has(i) && keyOf(remote[i]) === e.orig) { unmatched.delete(i); hit = remote[i]; }
+        if (!hit) hit = takeByKey(e.orig);            // row moved (e.g. table sorted in Excel)
+        if (!hit) { removed++; continue; }             // deleted or edited in Excel → Excel wins
+        e.row = hit.row;
+        keep.push(e);
+      } else {
+        if (e.pendingDelete) continue;                 // never reached Excel
+        const hit = takeByKey(keyOf(e));               // a push that landed but wasn't confirmed
+        if (hit) { e.row = hit.row; e.synced = true; e.orig = keyOf(e); }
+        keep.push(e);
+      }
+    }
+    for (const i of unmatched) {
+      const r = remote[i];
+      keep.push({ id: uid(), date: r.date, category: r.category, subcategory: r.subcategory, amount: r.amount,
+                  notes: r.notes, row: r.row, synced: true, orig: keyOf(r), source: "excel" });
+      pulled++;
+    }
+    state.entries = keep;
+    save();
+
+    // 2) Deletes and edits made on the phone.
+    const freed = [];
+    for (const e of state.entries.filter(x => x.synced && x.pendingDelete)) {
+      await clearRow(sheet, e.row);
+      freed.push(e.row);
+      e._gone = true; deleted++;
+    }
+    state.entries = state.entries.filter(e => !e._gone);
+    save();
+    for (const e of state.entries.filter(x => x.synced && x.dirty)) {
+      await writeRow(sheet, e.row, [isoToSerial(e.date), e.category, e.subcategory || "", round2(e.amount), e.notes || ""]);
+      e.dirty = false; e.orig = keyOf(e); edited++;
+      save();
+    }
+
+    // 3) New expenses → next blank rows of Table1.
+    const slots = free.slice();
+    for (const e of state.entries.filter(x => !x.synced)) {
+      const row = slots.shift();
+      if (!row) throw new Error("Transactions table is full. In Excel, drag the bottom of Table1 down to add rows.");
+      await writeRow(sheet, row, [isoToSerial(e.date), e.category, e.subcategory || "", round2(e.amount), e.notes || ""]);
+      e.row = row; e.synced = true; e.orig = keyOf(e); e.source = e.source || "phone";
+      pushed++;
+      save();
+    }
+    if (state.tableInfo) { state.tableInfo.used = state.entries.length; state.tableInfo.free = slots.length + freed.length; }
+
+    // 4) Pull the recalculated plan + categories.
+    await readPlan();
+    await readCategories();
+    state.lastSyncAt = Date.now();
+    save();
+
+    const parts = [];
+    if (pushed) parts.push(`${pushed} sent`);
+    if (edited) parts.push(`${edited} updated`);
+    if (deleted) parts.push(`${deleted} deleted`);
+    if (pulled) parts.push(`${pulled} from Excel`);
+    if (removed) parts.push(`${removed} removed in Excel`);
+    const msg = parts.length ? "Synced • " + parts.join(", ") : "Synced • up to date";
+    setSyncStatus("ok", msg);
+    if (!opts.silent) toast(msg);
+  } catch (e) {
+    console.error("sync failed", e);
+    setSyncStatus("err", "Sync failed: " + String(e.message || e).slice(0, 160));
+    if (!opts.silent) toast("Sync failed. See status line.");
+  } finally {
+    await closeSession();
+    syncing = false;
+    populateCategorySelect();
+    render();
+  }
+}
+
+// ============================================================================
+//  Numbers for the selected month (workbook values + unsynced phone changes)
+// ============================================================================
+function pendingAdj(m) {
+  const adj = {};
+  const add = (cat, a) => { adj[cat] = round2((adj[cat] || 0) + a); };
+  for (const e of state.entries) {
+    if (!e.synced) { if (!e.pendingDelete && inYear(e.date) && monthOf(e.date) === m) add(e.category, e.amount); continue; }
+    if (e.pendingDelete) {
+      const o = origParts(e);
+      if (o && monthOf(o.date) === m) add(o.category, -o.amount);
+      continue;
+    }
+    if (e.dirty) {
+      const o = origParts(e);
+      if (o && monthOf(o.date) === m) add(o.category, -o.amount);
+      if (inYear(e.date) && monthOf(e.date) === m) add(e.category, e.amount);
+    }
+  }
+  return adj;
+}
+function origParts(e) {
+  if (!e.orig) return null;
+  const [date, category, , amount] = e.orig.split("|");
+  return { date, category, amount: Number(amount) };
+}
+function catRow(cat, m, adj) {
+  const d = state.plan.data, v = (b) => ((d[b][cat] || [])[m]) || 0;
+  const a = adj[cat] || 0;
+  return {
+    name: cat, type: state.plan.types[cat],
+    alloc: v("alloc"), bonus: v("bonus"), carry: v("carry"), avail: v("avail"),
+    spent: round2(v("spent") + a),
+    // Future months: the workbook's End balance subtracts planned outflows, not actual spend.
+    // Anything already logged for a future month (or a Spending envelope) still has to come off.
+    remaining: round2(v("end") - a - (state.plan.status[m] === "Future" && isSpending(state.plan.types[cat]) ? v("spent") : 0)),
+    pending: a,
+    projDec: round2((d.end[cat] || [])[11] || 0),
+    low: Math.min(...(d.end[cat] || [0])),
+  };
+}
+function daysLeft(m) {
+  const now = new Date();
+  const status = state.plan ? state.plan.status[m] : "";
+  const dim = new Date(YEAR, m + 1, 0).getDate();
+  if (status === "Current" || (now.getFullYear() === YEAR && now.getMonth() === m)) return dim - now.getDate() + 1;
+  if (status === "Closed") return 0;
+  return dim;
+}
+
+// ============================================================================
+//  Render
+// ============================================================================
+function render() {
+  document.getElementById("monthName").textContent = `${MONTHS[selMonth]} ${YEAR}`;
+  document.getElementById("prevMonth").disabled = selMonth === 0;
+  document.getElementById("nextMonth").disabled = selMonth === 11;
+  const pill = document.getElementById("statusPill");
+  const status = state.plan ? (state.plan.status[selMonth] || "") : "";
+  pill.textContent = status || "Not synced";
+  pill.className = "status-pill " + status.toLowerCase();
+
+  const spendList = document.getElementById("spendList");
+  const plannedList = document.getElementById("plannedList");
+  const savingsList = document.getElementById("savingsList");
+
+  if (!state.plan) {
+    const msg = `<div class="tx-empty">Sign in and sync to load your 2027 plan.</div>`;
+    spendList.innerHTML = plannedList.innerHTML = savingsList.innerHTML = msg;
+    setSummary(0, 0, 0);
+    renderTx(); renderSettings();
+    return;
+  }
+
+  const adj = pendingAdj(selMonth);
+  const rows = state.plan.order.map(c => catRow(c, selMonth, adj));
+  const spend = rows.filter(r => isSpending(r.type));
+  const planned = rows.filter(r => /planned/i.test(r.type || ""));
+  const savings = rows.filter(r => /saving/i.test(r.type || ""));
+
+  const tAvail = spend.reduce((s, r) => s + r.avail, 0);
+  const tSpent = spend.reduce((s, r) => s + r.spent, 0);
+  const tLeft = spend.reduce((s, r) => s + r.remaining, 0);
+  setSummary(tAvail, tSpent, tLeft);
+
+  spendList.innerHTML = spend.map(r => {
+    const pct = r.avail > 0 ? Math.min(100, (r.spent / r.avail) * 100) : (r.spent > 0 ? 100 : 0);
+    const cls = r.remaining < 0 ? "bad" : pct >= 90 ? "warn" : "";
+    const bits = [`${fmt(r.alloc)} budget`];
+    if (Math.abs(r.carry) >= 0.5) bits.push(`${r.carry > 0 ? "+" : "−"}${fmt(Math.abs(r.carry))} carried in`);
+    if (Math.abs(r.bonus) >= 0.5) bits.push(`+${fmt(r.bonus)} bonus`);
+    if (r.pending) bits.push(`<span class="pending-note">${fmt(r.pending, true)} not synced</span>`);
+    return `<div class="cat-row">
+      <div class="cat-line"><span class="cat-name">${esc(r.name)}</span>
+        <span class="cat-amounts"><span class="cat-remaining ${r.remaining < 0 ? "neg" : ""}">${fmt(r.remaining, true)}</span> left</span></div>
+      <div class="cat-bar"><div class="cat-bar-fill ${cls}" style="width:${pct}%"></div></div>
+      <div class="cat-sub">${fmt(r.spent, true)} spent of ${fmt(r.avail, true)} · ${bits.join(" · ")}</div>
+    </div>`;
+  }).join("") || `<div class="tx-empty">No spending categories found.</div>`;
+
+  const fundRow = (r) => {
+    const cat = state.cats.find(c => c.name === r.name) || {};
+    const target = cat.target;
+    const pct = target ? Math.max(0, Math.min(100, (r.remaining / target) * 100)) : null;
+    const bits = [`+${fmt(r.alloc)}/mo`];
+    if (Math.abs(r.bonus) >= 0.5) bits.push(`+${fmt(r.bonus)} bonus`);
+    if (Math.abs(r.spent) >= 0.005) bits.push(`${fmt(r.spent, true)} withdrawn`);
+    if (r.pending) bits.push(`<span class="pending-note">${fmt(r.pending, true)} not synced</span>`);
+    const dec = `Dec 31: <span class="${r.projDec < 0 ? "neg" : ""}">${fmt(r.projDec)}</span>`;
+    const low = r.low < 0 ? ` · <span class="neg">dips to ${fmt(r.low)}</span>` : "";
+    return `<div class="cat-row">
+      <div class="cat-line"><span class="cat-name">${esc(r.name)}</span>
+        <span class="cat-amounts"><span class="cat-remaining ${r.remaining < 0 ? "neg" : ""}">${fmt(r.remaining, true)}</span></span></div>
+      ${pct != null ? `<div class="cat-bar"><div class="cat-bar-fill" style="width:${pct}%"></div></div>` : ""}
+      <div class="cat-sub">${bits.join(" · ")}</div>
+      <div class="cat-sub">${target ? `<span class="fund-target">${Math.round(pct)}% of ${fmt(target)} target</span> · ` : ""}${dec}${low}</div>
+    </div>`;
+  };
+  plannedList.innerHTML = planned.map(fundRow).join("") || `<div class="tx-empty">None</div>`;
+  savingsList.innerHTML = savings.map(fundRow).join("") || `<div class="tx-empty">None</div>`;
+  document.getElementById("footNote").textContent =
+    `Balances are end of ${MONTHS[selMonth]}, from the Annual Plan tab. Future months subtract planned outflows.`;
+
+  renderTx();
+  renderSettings();
+}
+
+function setSummary(avail, spent, left) {
+  document.getElementById("sumLeft").textContent = fmt(left, true);
+  document.getElementById("sumLeft").className = "summary-amount" + (left < 0 ? " neg" : "");
+  document.getElementById("sumOf").textContent = `of ${fmt(avail)} available`;
+  const pct = avail > 0 ? Math.min(100, (spent / avail) * 100) : 0;
+  const bar = document.getElementById("sumBar");
+  bar.style.width = pct + "%";
+  bar.className = "progress-fill" + (left < 0 ? " bad" : pct >= 90 ? " warn" : "");
+  document.getElementById("kSpent").textContent = fmt(spent);
+  const days = daysLeft(selMonth);
+  document.getElementById("kDays").textContent = days;
+  document.getElementById("kSafe").textContent = days ? fmt(Math.max(0, left) / days) : "—";
+}
+
+function renderTx() {
+  const list = state.entries
+    .filter(e => !e.pendingDelete && inYear(e.date) && monthOf(e.date) === selMonth)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.row || 1e9) - (a.row || 1e9));
+  document.getElementById("txTitle").textContent = `${MONTHS[selMonth]} · ${list.length}`;
+  const el = document.getElementById("txList");
+  if (!list.length) { el.innerHTML = `<div class="tx-empty">No transactions in ${MONTHS[selMonth]}.</div>`; return; }
+  el.innerHTML = list.map(e => {
+    const d = new Date(e.date + "T12:00:00");
+    const meta = [d.toLocaleDateString("en-US", { month: "short", day: "numeric" }), e.subcategory, e.notes].filter(Boolean).map(esc).join(" · ");
+    const dot = (!e.synced || e.dirty) ? `<span class="tx-pending-dot"></span>` : "";
+    return `<button class="tx-row" data-id="${e.id}">
+      <div class="tx-left"><div class="tx-cat">${dot}${esc(e.category)}</div><div class="tx-meta">${meta}</div></div>
+      <div class="tx-amount ${e.amount < 0 ? "neg" : ""}">${fmt(e.amount, true)}</div></button>`;
+  }).join("");
+  el.querySelectorAll(".tx-row").forEach(b => b.addEventListener("click", () => openEdit(b.dataset.id)));
+}
+
+function renderSettings() {
+  document.getElementById("filePathDisplay").textContent = (state.filePath || DEFAULT_FILE_PATH).replace(/^\//, "");
+  document.getElementById("lastSyncText").textContent = state.lastSyncAt ? new Date(state.lastSyncAt).toLocaleString() : "Never";
+  document.getElementById("pendingCount").textContent = state.entries.filter(e => !e.synced || e.dirty || e.pendingDelete).length;
+  document.getElementById("statTotal").textContent = state.entries.filter(e => !e.pendingDelete).length;
+}
+
+function renderCheck() {
+  const el = document.getElementById("checkList");
+  const p = state.plan, t = state.tableInfo;
+  if (!p) { el.innerHTML = "Nothing read yet. Sign in and sync."; return; }
+  const types = {};
+  p.order.forEach(c => { types[p.types[c]] = (types[p.types[c]] || 0) + 1; });
+  const subCount = Object.values(state.subs).reduce((s, l) => s + l.length, 0);
+  el.innerHTML = [
+    `<b>Annual Plan:</b> ${p.order.length} categories (${Object.entries(types).map(([k, v]) => `${v} ${esc(k)}`).join(", ")}), all 7 blocks found`,
+    `<b>Subcategories:</b> ${subCount} across ${Object.keys(state.subs).length} categories`,
+    t ? `<b>Transactions:</b> ${t.used} logged, ${t.free} empty rows left in Table1 (rows ${t.headerRow + 1}–${t.lastRow})` : "",
+    `<b>Months:</b> ${p.status.map((s, i) => MONTHS[i].slice(0, 3) + " " + (s || "?")).join(", ")}`,
+  ].filter(Boolean).join("<br>");
+}
+
+// ============================================================================
+//  Add / edit / delete
+// ============================================================================
+function categoryList() {
+  if (state.plan) return state.plan.order.map(n => ({ name: n, type: state.plan.types[n] }));
+  return state.cats;
+}
+function populateCategorySelect() {
+  const sel = document.getElementById("category");
+  const cats = categoryList();
+  const groups = {};
+  cats.forEach(c => { (groups[c.type || "Other"] = groups[c.type || "Other"] || []).push(c.name); });
+  const label = { "Spending": "Spending", "Planned Fund": "Planned funds", "Savings Fund": "Savings funds (withdrawals)" };
+  sel.innerHTML = Object.entries(groups).map(([t, names]) =>
+    `<optgroup label="${esc(label[t] || t)}">${names.map(n => `<option>${esc(n)}</option>`).join("")}</optgroup>`).join("");
+  if (!cats.length) sel.innerHTML = `<option value="">Sync first to load categories</option>`;
+}
+function populateSubSelect(cat, current) {
+  const sel = document.getElementById("subcategory");
+  const subs = (state.subs[cat] || []).slice();
+  if (current && !subs.includes(current)) subs.unshift(current);
+  sel.innerHTML = `<option value="">—</option>` + subs.map(s => `<option>${esc(s)}</option>`).join("");
+  sel.value = current || (subs[0] || "");
+}
+function setRefund(on) {
+  isRefund = on;
+  document.getElementById("tglExpense").classList.toggle("on", !on);
+  document.getElementById("tglRefund").classList.toggle("on", on);
+}
+function openAdd() {
+  editingId = null;
+  document.getElementById("addTitle").textContent = "New expense";
+  document.getElementById("amount").value = "";
+  document.getElementById("notes").value = "";
+  document.getElementById("date").value = defaultDate();
+  setRefund(false);
+  const sel = document.getElementById("category");
+  const names = categoryList().map(c => c.name);
+  sel.value = names.includes(state.lastCategory) ? state.lastCategory : (names[0] || "");
+  populateSubSelect(sel.value);
+  document.getElementById("deleteAdd").style.display = "none";
+  showModal("add");
+  setTimeout(() => document.getElementById("amount").focus(), 300);
+}
+function openEdit(id) {
+  const e = state.entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  document.getElementById("addTitle").textContent = "Edit expense";
+  document.getElementById("amount").value = Math.abs(e.amount).toFixed(2);
+  setRefund(e.amount < 0);
+  const sel = document.getElementById("category");
+  if (![...sel.options].some(o => o.value === e.category)) {
+    const o = document.createElement("option"); o.textContent = e.category; sel.appendChild(o);
+  }
+  sel.value = e.category;
+  populateSubSelect(e.category, e.subcategory);
+  document.getElementById("date").value = e.date;
+  document.getElementById("notes").value = e.notes || "";
+  document.getElementById("deleteAdd").style.display = "block";
+  showModal("add");
+}
+function saveEntry() {
+  const raw = document.getElementById("amount").value.replace(/[$,\s]/g, "");
+  let amount = round2(Math.abs(parseFloat(raw)));
+  if (!amount) { toast("Enter an amount"); return; }
+  if (isRefund) amount = -amount;
+  const category = document.getElementById("category").value;
+  if (!category) { toast("Pick a category"); return; }
+  const date = document.getElementById("date").value;
+  if (!inYear(date)) { toast(`Date must be in ${YEAR}`); return; }
+  const fields = { date, category, subcategory: document.getElementById("subcategory").value, amount, notes: document.getElementById("notes").value.trim() };
+  if (editingId) {
+    const e = state.entries.find(x => x.id === editingId);
+    Object.assign(e, fields);
+    if (e.synced) e.dirty = keyOf(e) !== e.orig;
+  } else {
+    state.entries.push(Object.assign({ id: uid(), synced: false, source: "phone" }, fields));
+  }
+  state.lastCategory = category;
+  selMonth = monthOf(date);
+  save(); hideModal("add"); render();
+  toast(editingId ? "Updated" : `Saved ${fmt(amount, true)}`);
+  if (activeAccount) sync({ silent: true });
+}
+function deleteEntry() {
+  const e = state.entries.find(x => x.id === editingId);
+  if (!e) return;
+  if (!confirm(`Delete ${fmt(e.amount, true)} ${e.category} on ${e.date}? This also removes it from Excel.`)) return;
+  if (e.synced) e.pendingDelete = true;
+  else state.entries = state.entries.filter(x => x.id !== e.id);
+  save(); hideModal("add"); render();
+  if (activeAccount) sync({ silent: true });
+}
+
+// ============================================================================
+//  Misc UI
+// ============================================================================
+function showModal(n) { document.getElementById(n + "Backdrop").classList.add("open"); document.getElementById(n + "Modal").classList.add("open"); }
+function hideModal(n) { document.getElementById(n + "Backdrop").classList.remove("open"); document.getElementById(n + "Modal").classList.remove("open"); }
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+function setSyncStatus(kind, text) {
+  const bar = document.getElementById("syncStatusBar");
+  bar.className = "sync-status " + (kind || "");
+  document.getElementById("syncStatusText").textContent = text;
+}
+function updateAuthUI() {
+  const signed = !!activeAccount;
+  document.getElementById("syncBanner").classList.toggle("show", !signed);
+  document.getElementById("signInSettingsBtn").style.display = signed ? "none" : "";
+  document.getElementById("signOutBtn").style.display = signed ? "" : "none";
+  document.getElementById("accountStatus").textContent = signed ? (activeAccount.username || "Signed in") : "Not signed in";
+  if (!signed) setSyncStatus("", "Not signed in");
+  else if (state.lastSyncAt) setSyncStatus("ok", "Last synced " + new Date(state.lastSyncAt).toLocaleString());
+}
+function exportCSV() {
+  const rows = state.entries.filter(e => !e.synced && !e.pendingDelete);
+  if (!rows.length) { toast("Nothing waiting to sync"); return; }
+  const cell = s => /[",\n]/.test(String(s)) ? `"${String(s).replace(/"/g, '""')}"` : String(s);
+  const csv = ["Date,Category,Subcategory,Amount,Notes"].concat(rows.map(e => {
+    const [y, m, d] = e.date.split("-");
+    return [`${m}/${d}/${y}`, e.category, e.subcategory || "", e.amount.toFixed(2), e.notes || ""].map(cell).join(",");
+  })).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `budget-2027-unsynced-${todayISO()}.csv`;
+  a.click();
+}
+
+async function init() {
+  load();
+  populateCategorySelect();
+  const $ = id => document.getElementById(id);
+  $("prevMonth").addEventListener("click", () => { if (selMonth > 0) { selMonth--; render(); } });
+  $("nextMonth").addEventListener("click", () => { if (selMonth < 11) { selMonth++; render(); } });
+  $("seg").addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    [...$("seg").children].forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + b.dataset.v));
+  });
+  $("openAdd").addEventListener("click", openAdd);
+  $("category").addEventListener("change", e => populateSubSelect(e.target.value));
+  $("tglExpense").addEventListener("click", () => setRefund(false));
+  $("tglRefund").addEventListener("click", () => setRefund(true));
+  $("saveAdd").addEventListener("click", saveEntry);
+  $("cancelAdd").addEventListener("click", () => hideModal("add"));
+  $("deleteAdd").addEventListener("click", deleteEntry);
+  $("addBackdrop").addEventListener("click", () => hideModal("add"));
+  $("openSettings").addEventListener("click", () => { renderSettings(); showModal("settings"); });
+  $("closeSettings").addEventListener("click", () => hideModal("settings"));
+  $("settingsBackdrop").addEventListener("click", () => hideModal("settings"));
+  $("signInBannerBtn").addEventListener("click", signIn);
+  $("signInSettingsBtn").addEventListener("click", signIn);
+  $("signOutBtn").addEventListener("click", signOut);
+  $("syncNowBtn").addEventListener("click", () => { hideModal("settings"); sync(); });
+  $("exportBtn").addEventListener("click", exportCSV);
+  $("exportBtn2").addEventListener("click", exportCSV);
+  $("checkBtn").addEventListener("click", () => { const el = $("checkList"); renderCheck(); el.style.display = el.style.display === "none" ? "block" : "none"; });
+  $("changeFilePathBtn").addEventListener("click", () => {
+    const v = prompt("Path to the 2027 workbook in your OneDrive (e.g. /Documents/Personal_Budget_2027.xlsx):", state.filePath);
+    if (v && v.trim()) { state.filePath = v.trim().startsWith("/") ? v.trim() : "/" + v.trim(); save(); renderSettings(); toast("Path updated. Syncing…"); sync(); }
+  });
+  $("clearAllBtn").addEventListener("click", () => {
+    const n = state.entries.filter(e => !e.synced || e.dirty || e.pendingDelete).length;
+    if (!confirm(n ? `${n} change(s) haven't reached Excel yet and will be lost. Clear phone data anyway?` : "Clear phone data? Excel is untouched; sync re-pulls everything.")) return;
+    state.entries = []; state.plan = null; state.lastSyncAt = 0; save(); render(); hideModal("settings");
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && activeAccount) sync({ silent: true }); });
+
+  render();
+  await initMsal();
+  if (activeAccount) sync({ silent: true });
+}
+document.addEventListener("DOMContentLoaded", init);
+
+</script>
+</body>
+</html>
