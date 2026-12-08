@@ -546,7 +546,7 @@ const REDIRECT_URI   = location.origin + location.pathname.replace(/index\.html$
 const GRAPH_SCOPES   = ["Files.ReadWrite"];
 const GRAPH_BASE     = "https://graph.microsoft.com/v1.0";
 
-const DEFAULT_FILE_PATH = "/Personal_Budget_2027.xlsx";
+const DEFAULT_FILE_PATH = "/Personal Budget 2027.xlsx";
 const TX_TABLE   = "Table1";                       // Transactions!B4:G… (Date, Category, Subcategory, Amount, Notes, Month)
 const PLAN_SHEET = "Annual Plan";
 const PLAN_RANGE = "B4:O320";                      // generous; blank rows are ignored
@@ -1282,7 +1282,7 @@ async function init() {
   $("exportBtn2").addEventListener("click", exportCSV);
   $("checkBtn").addEventListener("click", () => { const el = $("checkList"); renderCheck(); el.style.display = el.style.display === "none" ? "block" : "none"; });
   $("changeFilePathBtn").addEventListener("click", () => {
-    const v = prompt("Path to the 2027 workbook in your OneDrive (e.g. /Documents/Personal_Budget_2027.xlsx):", state.filePath);
+    const v = prompt("Path to the 2027 workbook in your OneDrive (e.g. /Documents/Personal Budget 2027.xlsx):", state.filePath);
     if (v && v.trim()) { state.filePath = v.trim().startsWith("/") ? v.trim() : "/" + v.trim(); save(); renderSettings(); toast("Path updated. Syncing…"); sync(); }
   });
   $("clearAllBtn").addEventListener("click", () => {
